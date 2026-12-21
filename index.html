@@ -10,10 +10,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
 
+  <!-- Apply saved theme before paint to prevent flicker -->
+  <script>
+    (function () {
+      try {
+        const saved = localStorage.getItem("pfcc_theme_v1");
+        if (saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -21,15 +34,15 @@
             display: ['Plus Jakarta Sans', 'Geist', 'sans-serif'],
           },
           colors: {
-            canvas: '#fcfcfb',
-            surface: '#ffffff',
+            canvas: 'var(--bg-canvas)',
+            surface: 'var(--bg-surface)',
             ink: {
-              DEFAULT: '#09090b',
-              muted: '#52525b',
-              subtle: '#71717a',
-              faint: '#a1a1aa',
+              DEFAULT: 'var(--text-ink)',
+              muted: 'var(--text-muted)',
+              subtle: 'var(--text-subtle)',
+              faint: 'var(--text-faint)',
             },
-            hairline: '#e4e4e7',
+            hairline: 'var(--border-hairline)',
           }
         }
       }
@@ -41,23 +54,48 @@
   <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-treemap@2.3.0/dist/chartjs-chart-treemap.min.js"></script>
 
   <style>
+    :root {
+      --bg-canvas: #fcfcfb;
+      --bg-surface: #ffffff;
+      --text-ink: #09090b;
+      --text-muted: #52525b;
+      --text-subtle: #71717a;
+      --text-faint: #a1a1aa;
+      --border-hairline: #e4e4e7;
+    }
+
+    html.dark {
+      --bg-canvas: #09090b;
+      --bg-surface: #121215;
+      --text-ink: #fafafa;
+      --text-muted: #d4d4d8;
+      --text-subtle: #a1a1aa;
+      --text-faint: #71717a;
+      --border-hairline: #27272a;
+    }
+
     body {
-      background-color: #fcfcfb;
-      color: #09090b;
+      background-color: var(--bg-canvas);
+      color: var(--text-ink);
       letter-spacing: -0.011em;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
+
     .panel {
-      background: #ffffff;
-      border: 1px solid rgba(228, 228, 231, 0.85);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
+
     .heatmap-cell {
       transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, border-color 0.14s ease;
     }
     .heatmap-cell:hover {
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px -4px rgba(9, 9, 11, 0.12);
+      box-shadow: 0 4px 12px -4px rgba(9, 9, 11, 0.25);
       z-index: 10;
     }
+
     @keyframes pinShake {
       0%, 100% { transform: translateX(0); }
       20%, 60% { transform: translateX(-6px); }
@@ -66,6 +104,7 @@
     .pin-shake {
       animation: pinShake 0.32s ease;
     }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -74,6 +113,7 @@
         scroll-behavior: auto !important;
       }
     }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -82,20 +122,34 @@
       background: transparent;
     }
     ::-webkit-scrollbar-thumb {
-      background: #d4d4d8;
+      background: #a1a1aa;
       border-radius: 9999px;
+    }
+    html.dark ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
     }
   </style>
 </head>
-<body class="min-h-[100dvh] flex flex-col antialiased selection:bg-zinc-900 selection:text-white">
+<body class="min-h-[100dvh] flex flex-col antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-100 dark:selection:text-zinc-950">
 
   <!-- ===================================================================== -->
   <!-- MINIMALIST PIN LOCK SCREEN OVERLAY                                    -->
   <!-- ===================================================================== -->
   <div id="pinLockOverlay" style="display: flex;" class="fixed inset-0 z-[100] bg-canvas items-center justify-center p-4 transition-opacity duration-200">
+    <!-- Theme Toggle on Lock Screen -->
+    <button type="button" onclick="toggleTheme()" class="fixed top-4 right-4 inline-flex items-center gap-1.5 bg-surface hover:bg-zinc-100 dark:hover:bg-zinc-800 text-ink-muted font-medium text-xs px-2.5 py-1.5 rounded-lg border border-hairline transition cursor-pointer" title="Ganti tema Light / Dark">
+      <svg class="theme-icon-sun hidden w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+      </svg>
+      <svg class="theme-icon-moon w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+      </svg>
+      <span class="theme-label">Dark</span>
+    </button>
+
     <div class="w-full max-w-xs panel rounded-3xl p-7 shadow-sm text-center space-y-6">
       <div class="space-y-2">
-        <div class="w-10 h-10 mx-auto rounded-2xl bg-zinc-950 text-white flex items-center justify-center">
+        <div class="w-10 h-10 mx-auto rounded-2xl bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 flex items-center justify-center">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
           </svg>
@@ -106,28 +160,28 @@
 
       <!-- PIN Dots -->
       <div id="pinDotsContainer" class="flex items-center justify-center gap-3 py-1">
-        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 bg-transparent transition-all duration-150"></span>
-        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 bg-transparent transition-all duration-150"></span>
-        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 bg-transparent transition-all duration-150"></span>
-        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 bg-transparent transition-all duration-150"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150"></span>
+        <span class="pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150"></span>
       </div>
 
-      <p id="pinErrorMsg" class="text-[11px] font-medium text-rose-600 h-4 -mt-3"></p>
+      <p id="pinErrorMsg" class="text-[11px] font-medium text-rose-600 dark:text-rose-400 h-4 -mt-3"></p>
 
       <!-- Minimal Keypad -->
       <div class="grid grid-cols-3 gap-2.5">
-        <button type="button" data-pin-key="1" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">1</button>
-        <button type="button" data-pin-key="2" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">2</button>
-        <button type="button" data-pin-key="3" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">3</button>
-        <button type="button" data-pin-key="4" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">4</button>
-        <button type="button" data-pin-key="5" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">5</button>
-        <button type="button" data-pin-key="6" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">6</button>
-        <button type="button" data-pin-key="7" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">7</button>
-        <button type="button" data-pin-key="8" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">8</button>
-        <button type="button" data-pin-key="9" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">9</button>
-        <button type="button" onclick="clearPinInput()" class="h-12 rounded-xl hover:bg-zinc-100 active:scale-95 text-[11px] font-medium text-ink-subtle transition cursor-pointer">Hapus</button>
-        <button type="button" data-pin-key="0" class="pin-key h-12 rounded-xl bg-zinc-50 hover:bg-zinc-100 active:scale-95 text-sm font-semibold text-ink border border-hairline/70 transition cursor-pointer">0</button>
-        <button type="button" onclick="backspacePinInput()" aria-label="Backspace" class="h-12 rounded-xl hover:bg-zinc-100 active:scale-95 text-ink-muted flex items-center justify-center transition cursor-pointer">
+        <button type="button" data-pin-key="1" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">1</button>
+        <button type="button" data-pin-key="2" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">2</button>
+        <button type="button" data-pin-key="3" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">3</button>
+        <button type="button" data-pin-key="4" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">4</button>
+        <button type="button" data-pin-key="5" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">5</button>
+        <button type="button" data-pin-key="6" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">6</button>
+        <button type="button" data-pin-key="7" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">7</button>
+        <button type="button" data-pin-key="8" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">8</button>
+        <button type="button" data-pin-key="9" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">9</button>
+        <button type="button" onclick="clearPinInput()" class="h-12 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-[11px] font-medium text-ink-subtle transition cursor-pointer">Hapus</button>
+        <button type="button" data-pin-key="0" class="pin-key h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-sm font-semibold text-ink border border-hairline transition cursor-pointer">0</button>
+        <button type="button" onclick="backspacePinInput()" aria-label="Backspace" class="h-12 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 text-ink-muted flex items-center justify-center transition cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z" />
           </svg>
@@ -144,10 +198,10 @@
     <!-- ===================================================================== -->
     <!-- MINIMALIST STICKY HEADER                                              -->
     <!-- ===================================================================== -->
-    <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-hairline/80">
+    <header class="sticky top-0 z-30 bg-canvas/90 backdrop-blur-md border-b border-hairline">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-auto py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-zinc-950 shrink-0" aria-hidden="true"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-zinc-950 dark:bg-zinc-100 shrink-0" aria-hidden="true"></span>
           <div>
             <h1 class="font-display font-bold text-sm sm:text-[15px] tracking-tight text-ink leading-none">Personal Finance Command Center</h1>
             <p class="text-[11px] text-ink-subtle mt-1">Read-only live analytics &middot; Google Sheets</p>
@@ -156,15 +210,15 @@
 
         <!-- Controls Rail -->
         <div class="flex flex-wrap items-center gap-2">
-          <button id="connectionBadge" type="button" onclick="openDiagnosticsModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 text-ink-muted border border-hairline hover:bg-zinc-200/70 transition cursor-pointer" title="Klik untuk melihat detail status koneksi tab">
+          <button id="connectionBadge" type="button" onclick="openDiagnosticsModal()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-zinc-900 text-ink-muted border border-hairline hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition cursor-pointer" title="Klik untuk melihat detail status koneksi tab">
             <span id="connectionDot" class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
             <span id="connectionText">Menghubungkan...</span>
           </button>
 
-          <div class="inline-flex items-center gap-1 bg-zinc-100/80 p-1 rounded-lg border border-hairline/70">
+          <div class="inline-flex items-center gap-1 bg-zinc-100/80 dark:bg-zinc-900 p-1 rounded-lg border border-hairline">
             <!-- Tier 1: Pemilih Tahun / Rentang LTM -->
             <div class="relative">
-              <select id="yearSelector" aria-label="Pilih Tahun atau Rentang" class="appearance-none bg-white hover:bg-zinc-50 text-ink text-xs font-medium rounded-md pl-2.5 pr-6 py-1 border border-hairline/70 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 cursor-pointer">
+              <select id="yearSelector" aria-label="Pilih Tahun atau Rentang" class="appearance-none bg-surface hover:bg-zinc-50 dark:hover:bg-zinc-800 text-ink text-xs font-medium rounded-md pl-2.5 pr-6 py-1 border border-hairline focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-zinc-100/10 cursor-pointer">
                 <option value="2026">2026</option>
                 <option value="LTM">1 Tahun Terakhir</option>
               </select>
@@ -175,7 +229,7 @@
 
             <!-- Tier 2: Pemilih Bulan -->
             <div id="monthSelectorWrapper" class="relative">
-              <select id="monthSelector" aria-label="Pilih Bulan" class="appearance-none bg-white hover:bg-zinc-50 text-ink text-xs font-medium rounded-md pl-2.5 pr-7 py-1 border border-hairline/70 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 cursor-pointer">
+              <select id="monthSelector" aria-label="Pilih Bulan" class="appearance-none bg-surface hover:bg-zinc-50 dark:hover:bg-zinc-800 text-ink text-xs font-medium rounded-md pl-2.5 pr-7 py-1 border border-hairline focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-zinc-100/10 cursor-pointer">
                 <option value="ALL_YEAR">Sepanjang Tahun</option>
                 <option value="11" selected>November</option>
               </select>
@@ -185,14 +239,25 @@
             </div>
           </div>
 
-          <button id="btnLock" type="button" onclick="lockDashboard()" class="inline-flex items-center gap-1.5 bg-white hover:bg-zinc-100 text-ink-muted font-medium text-xs px-2.5 py-1.5 rounded-lg border border-hairline transition cursor-pointer" title="Kunci kembali dashboard">
+          <!-- Theme Switcher Button -->
+          <button id="btnThemeToggle" type="button" onclick="toggleTheme()" class="inline-flex items-center gap-1.5 bg-surface hover:bg-zinc-100 dark:hover:bg-zinc-800 text-ink-muted font-medium text-xs px-2.5 py-1.5 rounded-lg border border-hairline transition cursor-pointer" title="Ganti tema Light / Dark">
+            <svg class="theme-icon-sun hidden w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+            </svg>
+            <svg class="theme-icon-moon w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
+            </svg>
+            <span class="theme-label">Dark</span>
+          </button>
+
+          <button id="btnLock" type="button" onclick="lockDashboard()" class="inline-flex items-center gap-1.5 bg-surface hover:bg-zinc-100 dark:hover:bg-zinc-800 text-ink-muted font-medium text-xs px-2.5 py-1.5 rounded-lg border border-hairline transition cursor-pointer" title="Kunci kembali dashboard">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
             </svg>
             <span>Kunci</span>
           </button>
 
-          <button id="btnRefresh" type="button" class="inline-flex items-center gap-1.5 bg-zinc-950 hover:bg-zinc-800 active:scale-[0.98] text-white font-medium text-xs px-3 py-1.5 rounded-lg transition cursor-pointer">
+          <button id="btnRefresh" type="button" class="inline-flex items-center gap-1.5 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 active:scale-[0.98] text-white dark:text-zinc-950 font-medium text-xs px-3 py-1.5 rounded-lg transition cursor-pointer">
             <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
             </svg>
@@ -208,7 +273,7 @@
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
 
       <!-- 1. PRIMARY KPI STRIP -->
-      <section class="panel rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-hairline/80">
+      <section class="panel rounded-2xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-hairline">
         <div class="p-5 sm:p-6 flex flex-col justify-between gap-3">
           <span class="text-xs font-medium text-ink-subtle">Total Likuiditas</span>
           <div>
@@ -220,10 +285,10 @@
         <div class="p-5 sm:p-6 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between gap-2">
             <span id="kpiIncomeTitle" class="text-xs font-medium text-ink-subtle">Pemasukan Periode Ini</span>
-            <span id="kpiIncomeBadge" class="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full tabular-nums">0%</span>
+            <span id="kpiIncomeBadge" class="text-[11px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full tabular-nums">0%</span>
           </div>
           <div>
-            <div id="kpiIncome" class="font-display font-bold text-2xl text-emerald-700 tracking-tight tabular-nums">Rp 0</div>
+            <div id="kpiIncome" class="font-display font-bold text-2xl text-emerald-700 dark:text-emerald-400 tracking-tight tabular-nums">Rp 0</div>
             <p id="kpiIncomeSub" class="text-[11px] text-ink-subtle mt-1.5 tabular-nums">Target: Rp 3.000.000</p>
           </div>
         </div>
@@ -231,7 +296,7 @@
         <div class="p-5 sm:p-6 flex flex-col justify-between gap-3">
           <span id="kpiExpenseTitle" class="text-xs font-medium text-ink-subtle">Pengeluaran Periode Ini</span>
           <div>
-            <div id="kpiExpense" class="font-display font-bold text-2xl text-rose-700 tracking-tight tabular-nums">Rp 0</div>
+            <div id="kpiExpense" class="font-display font-bold text-2xl text-rose-700 dark:text-rose-400 tracking-tight tabular-nums">Rp 0</div>
             <p id="kpiExpenseSub" class="text-[11px] text-ink-subtle mt-1.5 tabular-nums">Needs Rp 0 &bull; Wants Rp 0</p>
           </div>
         </div>
@@ -239,7 +304,7 @@
         <div class="p-5 sm:p-6 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-medium text-ink-subtle">Arus Kas Bersih</span>
-            <span id="kpiNetBadge" class="text-[11px] font-medium text-ink-muted bg-zinc-100 px-2 py-0.5 rounded-full">Net</span>
+            <span id="kpiNetBadge" class="text-[11px] font-medium text-ink-muted bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full">Net</span>
           </div>
           <div>
             <div id="kpiNetCashflow" class="font-display font-bold text-2xl text-ink tracking-tight tabular-nums">Rp 0</div>
@@ -250,18 +315,18 @@
 
       <!-- 2. WALLET BREAKDOWN (CASH VS BANK) WITH PROPORTION BAR -->
       <section class="panel rounded-2xl p-5 sm:p-6 space-y-5">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 md:divide-x divide-hairline/80">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 md:divide-x divide-hairline">
           <div class="md:pr-6 flex items-center justify-between gap-4">
             <div class="space-y-1">
               <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-amber-600"></span>
+                <span class="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-500"></span>
                 <span class="text-xs font-medium text-ink-muted">Cash (Tunai)</span>
                 <span id="walletCashShare" class="text-[11px] text-ink-subtle tabular-nums">0%</span>
               </div>
               <div id="walletCashBalance" class="font-display font-bold text-xl text-ink tracking-tight tabular-nums">Rp 0</div>
               <p id="walletCashBreakdown" class="text-[11px] text-ink-subtle tabular-nums">Saldo Awal Rp 0 + Mutasi Rp 0</p>
             </div>
-            <svg class="w-5 h-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <svg class="w-5 h-5 text-zinc-300 dark:text-zinc-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
             </svg>
           </div>
@@ -269,23 +334,23 @@
           <div class="md:pl-6 flex items-center justify-between gap-4">
             <div class="space-y-1">
               <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-blue-800"></span>
+                <span class="w-2 h-2 rounded-full bg-blue-800 dark:bg-blue-500"></span>
                 <span class="text-xs font-medium text-ink-muted">Bank (m-Banking)</span>
                 <span id="walletBankShare" class="text-[11px] text-ink-subtle tabular-nums">0%</span>
               </div>
               <div id="walletBankBalance" class="font-display font-bold text-xl text-ink tracking-tight tabular-nums">Rp 0</div>
               <p id="walletBankBreakdown" class="text-[11px] text-ink-subtle tabular-nums">Saldo Awal Rp 0 + Mutasi Rp 0</p>
             </div>
-            <svg class="w-5 h-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+            <svg class="w-5 h-5 text-zinc-300 dark:text-zinc-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" />
             </svg>
           </div>
         </div>
 
         <!-- Minimal Split Bar -->
-        <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden flex">
-          <div id="walletCashSplitBar" class="h-full bg-amber-600 transition-all duration-500" style="width: 50%"></div>
-          <div id="walletBankSplitBar" class="h-full bg-blue-800 transition-all duration-500" style="width: 50%"></div>
+        <div class="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden flex">
+          <div id="walletCashSplitBar" class="h-full bg-amber-600 dark:bg-amber-500 transition-all duration-500" style="width: 50%"></div>
+          <div id="walletBankSplitBar" class="h-full bg-blue-800 dark:bg-blue-500 transition-all duration-500" style="width: 50%"></div>
         </div>
       </section>
 
@@ -297,7 +362,7 @@
               <h2 class="font-display font-bold text-sm text-ink tracking-tight">Alokasi Anggaran 50 / 30 / 20</h2>
               <p class="text-xs text-ink-subtle mt-0.5">Realisasi dibandingkan batas ideal periode terpilih</p>
             </div>
-            <span id="healthScoreBadge" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full tabular-nums">Skor 65/100</span>
+            <span id="healthScoreBadge" class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full tabular-nums">Skor 65/100</span>
           </div>
 
           <div class="space-y-4">
@@ -306,8 +371,8 @@
                 <span class="font-medium text-ink">Needs <span class="text-ink-subtle font-normal">&middot; Kebutuhan pokok (&le;50%)</span></span>
                 <span id="needsLabel" class="text-ink-muted tabular-nums">Rp 0 / Rp 1.500.000</span>
               </div>
-              <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-                <div id="needsBar" class="h-full bg-emerald-700 rounded-full transition-all duration-500" style="width: 0%"></div>
+              <div class="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                <div id="needsBar" class="h-full bg-emerald-700 dark:bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
               </div>
             </div>
 
@@ -316,8 +381,8 @@
                 <span class="font-medium text-ink">Wants <span class="text-ink-subtle font-normal">&middot; Gaya hidup (&le;30%)</span></span>
                 <span id="wantsLabel" class="text-ink-muted tabular-nums">Rp 0 / Rp 900.000</span>
               </div>
-              <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-                <div id="wantsBar" class="h-full bg-amber-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+              <div class="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                <div id="wantsBar" class="h-full bg-amber-600 dark:bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
               </div>
             </div>
 
@@ -326,8 +391,8 @@
                 <span class="font-medium text-ink">Savings <span class="text-ink-subtle font-normal">&middot; Tabungan &amp; investasi (&ge;20%)</span></span>
                 <span id="savingsLabel" class="text-ink-muted tabular-nums">Rp 0 / Rp 600.000</span>
               </div>
-              <div class="w-full h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-                <div id="savingsBar" class="h-full bg-blue-800 rounded-full transition-all duration-500" style="width: 0%"></div>
+              <div class="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                <div id="savingsBar" class="h-full bg-blue-800 dark:bg-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
               </div>
             </div>
           </div>
@@ -339,14 +404,14 @@
             <p class="text-xs text-ink-subtle mt-0.5">Kontrol kecepatan belanja harian</p>
           </div>
 
-          <div class="divide-y divide-hairline/80 border-y border-hairline/80">
+          <div class="divide-y divide-hairline border-y border-hairline">
             <div class="py-3 flex items-center justify-between text-xs">
               <span class="text-ink-muted">Rata-rata belanja</span>
               <span id="metricBurnRate" class="font-semibold text-ink tabular-nums">Rp 0 / hari</span>
             </div>
             <div class="py-3 flex items-center justify-between text-xs">
               <span class="text-ink-muted">Kuota aman harian</span>
-              <span id="metricSafeToSpend" class="font-semibold text-emerald-700 tabular-nums">Rp 0 / hari</span>
+              <span id="metricSafeToSpend" class="font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">Rp 0 / hari</span>
             </div>
           </div>
 
@@ -372,13 +437,13 @@
             <div>
               <div class="flex items-center gap-2">
                 <h3 class="font-display font-bold text-sm text-ink tracking-tight">Treemap Kategori Pengeluaran</h3>
-                <span id="treemapTotalBadge" class="text-[11px] font-medium text-ink-muted bg-zinc-100 px-2 py-0.5 rounded-full tabular-nums">Rp 0</span>
+                <span id="treemapTotalBadge" class="text-[11px] font-medium text-ink-muted bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full tabular-nums">Rp 0</span>
               </div>
               <p class="text-xs text-ink-subtle mt-0.5">Proporsi luas pengeluaran per kategori pada periode terpilih</p>
             </div>
 
-            <div class="inline-flex rounded-lg bg-zinc-100/90 p-0.5 text-[11px] font-medium shrink-0">
-              <button type="button" data-treemap-mode="TOP5" onclick="setTreemapMode('TOP5')" class="treemap-mode-btn px-2.5 py-1 rounded-md bg-white text-ink shadow-sm transition cursor-pointer">Top 5</button>
+            <div class="inline-flex rounded-lg bg-zinc-100/90 dark:bg-zinc-900 p-0.5 text-[11px] font-medium shrink-0 border border-hairline/70">
+              <button type="button" data-treemap-mode="TOP5" onclick="setTreemapMode('TOP5')" class="treemap-mode-btn px-2.5 py-1 rounded-md bg-white dark:bg-zinc-800 text-ink shadow-sm transition cursor-pointer">Top 5</button>
               <button type="button" data-treemap-mode="ALL" onclick="setTreemapMode('ALL')" class="treemap-mode-btn px-2.5 py-1 rounded-md text-ink-subtle hover:text-ink transition cursor-pointer">Semua</button>
             </div>
           </div>
@@ -388,7 +453,7 @@
           </div>
 
           <!-- Ranked Breakdown Strip -->
-          <div id="treemapLegendList" class="mt-4 pt-3 border-t border-hairline/70 grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-[11px]"></div>
+          <div id="treemapLegendList" class="mt-4 pt-3 border-t border-hairline grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 text-[11px]"></div>
         </div>
 
         <div class="panel rounded-2xl p-5 sm:p-6">
@@ -416,10 +481,10 @@
             <p id="calendarHeatmapSub" class="text-xs text-ink-subtle mt-0.5">Intensitas pengeluaran harian (arahkan kursor atau klik tanggal untuk rincian)</p>
           </div>
           <div class="flex flex-wrap items-center gap-3 text-[11px] text-ink-subtle">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-zinc-100 border border-zinc-200/80"></span> Rp 0</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-100 border border-amber-200"></span> Rendah</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-200 border border-orange-300"></span> Sedang</span>
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-700"></span> Tinggi</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-700"></span> Rp 0</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-amber-100 dark:bg-amber-950 border border-amber-200 dark:border-amber-800"></span> Rendah</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-orange-200 dark:bg-orange-900 border border-orange-300 dark:border-orange-700"></span> Sedang</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-rose-700 dark:bg-rose-600"></span> Tinggi</span>
           </div>
         </div>
 
@@ -434,19 +499,19 @@
         </div>
 
         <div id="calendarHeatmapGrid" class="grid grid-cols-7 gap-1.5"></div>
-        <div id="heatmapTooltip" class="hidden fixed z-50 max-w-xs bg-zinc-950 text-white text-xs rounded-xl p-3 shadow-xl pointer-events-none"></div>
+        <div id="heatmapTooltip" class="hidden fixed z-50 max-w-xs bg-zinc-950 dark:bg-zinc-800 border border-zinc-800 dark:border-zinc-700 text-white text-xs rounded-xl p-3 shadow-xl pointer-events-none"></div>
       </section>
 
       <!-- 6. TABEL LOG TRANSAKSI READ-ONLY -->
       <section class="panel rounded-2xl overflow-hidden">
-        <div class="p-5 sm:p-6 border-b border-hairline/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="p-5 sm:p-6 border-b border-hairline flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
             <h2 id="transactionsTableTitle" class="font-display font-bold text-sm text-ink tracking-tight">Riwayat Transaksi</h2>
             <p id="transactionsFilterSummary" class="text-xs text-ink-subtle mt-0.5 tabular-nums">Sinkronisasi otomatis dari tab Transaksi</p>
           </div>
 
-          <div class="inline-flex rounded-lg bg-zinc-100/90 p-0.5 text-xs font-medium self-start sm:self-auto">
-            <button type="button" data-filter="ALL" class="tx-filter-btn px-3 py-1.5 rounded-md bg-white text-ink shadow-sm transition cursor-pointer">Semua</button>
+          <div class="inline-flex rounded-lg bg-zinc-100/90 dark:bg-zinc-900 p-0.5 text-xs font-medium self-start sm:self-auto border border-hairline/70">
+            <button type="button" data-filter="ALL" class="tx-filter-btn px-3 py-1.5 rounded-md bg-white dark:bg-zinc-800 text-ink shadow-sm transition cursor-pointer">Semua</button>
             <button type="button" data-filter="Pengeluaran" class="tx-filter-btn px-3 py-1.5 rounded-md text-ink-subtle hover:text-ink transition cursor-pointer">Pengeluaran</button>
             <button type="button" data-filter="Pemasukan" class="tx-filter-btn px-3 py-1.5 rounded-md text-ink-subtle hover:text-ink transition cursor-pointer">Pemasukan</button>
             <button type="button" data-filter="Transfer" class="tx-filter-btn px-3 py-1.5 rounded-md text-ink-subtle hover:text-ink transition cursor-pointer">Transfer</button>
@@ -456,7 +521,7 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-zinc-50/70 border-b border-hairline/80 text-[11px] font-medium text-ink-subtle">
+              <tr class="bg-zinc-50/70 dark:bg-zinc-900/70 border-b border-hairline text-[11px] font-medium text-ink-subtle">
                 <th class="px-5 sm:px-6 py-3">Tanggal</th>
                 <th class="px-5 sm:px-6 py-3">Tipe</th>
                 <th class="px-5 sm:px-6 py-3">Dompet</th>
@@ -465,7 +530,7 @@
                 <th class="px-5 sm:px-6 py-3 text-right">Nominal</th>
               </tr>
             </thead>
-            <tbody id="transactionsTableBody" class="divide-y divide-hairline/70 text-xs">
+            <tbody id="transactionsTableBody" class="divide-y divide-hairline text-xs">
               <tr>
                 <td colspan="6" class="px-6 py-10 text-center text-ink-subtle">Memuat data transaksi...</td>
               </tr>
@@ -478,18 +543,18 @@
     <!-- ===================================================================== -->
     <!-- MODAL DIAGNOSA KONEKSI GOOGLE SHEETS                                  -->
     <!-- ===================================================================== -->
-    <div id="diagnosticsModal" class="hidden fixed inset-0 z-50 bg-zinc-950/35 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl max-w-md w-full p-6 border border-hairline shadow-2xl space-y-4">
-        <div class="flex items-center justify-between border-b border-hairline/80 pb-3">
+    <div id="diagnosticsModal" class="hidden fixed inset-0 z-50 bg-zinc-950/45 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="panel rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between border-b border-hairline pb-3">
           <h3 class="font-display font-bold text-sm text-ink">Diagnosa Koneksi Google Sheets</h3>
           <button type="button" onclick="closeDiagnosticsModal()" class="text-ink-subtle hover:text-ink font-medium text-lg leading-none cursor-pointer">&times;</button>
         </div>
         <div id="diagnosticsContent" class="space-y-2.5 text-xs text-ink-muted"></div>
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-hairline/80">
-          <button type="button" onclick="closeDiagnosticsModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:bg-zinc-100 transition cursor-pointer">
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-hairline">
+          <button type="button" onclick="closeDiagnosticsModal()" class="px-3.5 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer">
             Tutup
           </button>
-          <button type="button" onclick="closeDiagnosticsModal(); loadAllData();" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-950 hover:bg-zinc-800 text-white transition cursor-pointer">
+          <button type="button" onclick="closeDiagnosticsModal(); loadAllData();" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 transition cursor-pointer">
             Uji Ulang Koneksi
           </button>
         </div>
@@ -499,11 +564,11 @@
     <!-- ===================================================================== -->
     <!-- FOOTER                                                                -->
     <!-- ===================================================================== -->
-    <footer class="border-t border-hairline/80 bg-white/60 mt-4">
+    <footer class="border-t border-hairline bg-surface/60 mt-4">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-subtle">
         <div class="flex items-center gap-3">
           <span>Personal Finance Command Center</span>
-          <span class="text-zinc-300">&middot;</span>
+          <span class="text-zinc-300 dark:text-zinc-700">&middot;</span>
           <button type="button" onclick="openDiagnosticsModal()" class="text-ink font-medium hover:underline underline-offset-4 transition cursor-pointer">
             Diagnosa Koneksi
           </button>
@@ -514,11 +579,46 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT ENGINE: PIN LOCK, JSONP PARSER & FINANCIAL ANALYTICS       -->
+  <!-- JAVASCRIPT ENGINE: THEME, PIN LOCK, JSONP PARSER & ANALYTICS          -->
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // 0. KONFIGURASI PIN AKSES (SELALU PAKAI TANDA KUTIP, MISAL "1234")
+    // 0A. THEME SWITCHER (LIGHT / DARK MODE)
+    // =========================================================================
+    const THEME_STORAGE_KEY = "pfcc_theme_v1";
+
+    function isDarkMode() {
+      return document.documentElement.classList.contains("dark");
+    }
+
+    function updateThemeButtons() {
+      const dark = isDarkMode();
+      document.querySelectorAll(".theme-icon-sun").forEach((el) => {
+        el.classList.toggle("hidden", !dark);
+      });
+      document.querySelectorAll(".theme-icon-moon").forEach((el) => {
+        el.classList.toggle("hidden", dark);
+      });
+      document.querySelectorAll(".theme-label").forEach((el) => {
+        el.textContent = dark ? "Light" : "Dark";
+      });
+    }
+
+    function toggleTheme() {
+      const nextDark = !isDarkMode();
+      document.documentElement.classList.toggle("dark", nextDark);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
+      } catch (e) {}
+      updateThemeButtons();
+      updatePinDots();
+      if (document.getElementById("appShell").style.display !== "none") {
+        renderDashboard();
+      }
+    }
+
+    // =========================================================================
+    // 0B. KONFIGURASI PIN AKSES (SELALU PAKAI TANDA KUTIP, MISAL "1234")
     // =========================================================================
     const ACCESS_PIN = "1441";
     const PIN_SESSION_KEY = "pfcc_unlocked_v1";
@@ -537,18 +637,16 @@
       try {
         if (val) sessionStorage.setItem(PIN_SESSION_KEY, "true");
         else sessionStorage.removeItem(PIN_SESSION_KEY);
-      } catch (e) {
-        // Abaikan jika browser memblokir sessionStorage (mis. mode file://)
-      }
+      } catch (e) {}
     }
 
     function updatePinDots() {
       const dots = document.querySelectorAll(".pin-dot");
       dots.forEach((dot, idx) => {
         if (idx < enteredPin.length) {
-          dot.className = "pin-dot w-3 h-3 rounded-full bg-zinc-950 border border-zinc-950 scale-110 transition-all duration-150";
+          dot.className = "pin-dot w-3 h-3 rounded-full bg-zinc-950 dark:bg-zinc-100 border border-zinc-950 dark:border-zinc-100 scale-110 transition-all duration-150";
         } else {
-          dot.className = "pin-dot w-3 h-3 rounded-full border border-zinc-300 bg-transparent transition-all duration-150";
+          dot.className = "pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150";
         }
       });
     }
@@ -718,7 +816,7 @@
       document.querySelectorAll(".treemap-mode-btn").forEach((btn) => {
         const isActive = btn.dataset.treemapMode === mode;
         btn.className = isActive
-          ? "treemap-mode-btn px-2.5 py-1 rounded-md bg-white text-ink shadow-sm transition cursor-pointer"
+          ? "treemap-mode-btn px-2.5 py-1 rounded-md bg-white dark:bg-zinc-800 text-ink shadow-sm transition cursor-pointer"
           : "treemap-mode-btn px-2.5 py-1 rounded-md text-ink-subtle hover:text-ink transition cursor-pointer";
       });
       renderDashboard();
@@ -936,7 +1034,7 @@
       const text = document.getElementById("connectionText");
       const refreshIcon = document.getElementById("refreshIcon");
 
-      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 text-ink-muted border border-hairline hover:bg-zinc-200/70 transition cursor-pointer";
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-zinc-100 dark:bg-zinc-900 text-ink-muted border border-hairline hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition cursor-pointer";
       dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
       text.textContent = "Menyinkronkan...";
       if (refreshIcon) refreshIcon.classList.add("animate-spin");
@@ -1040,11 +1138,11 @@
       if (refreshIcon) refreshIcon.classList.remove("animate-spin");
 
       if (liveSuccessCount > 0) {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-50/80 text-emerald-800 border border-emerald-200/70 hover:bg-emerald-100/60 transition cursor-pointer";
-        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-600";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/60 transition cursor-pointer";
+        dot.className = "w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400";
         text.textContent = "Live";
       } else {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-amber-50/80 text-amber-800 border border-amber-200/70 hover:bg-amber-100/60 transition cursor-pointer";
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-amber-50/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/70 hover:bg-amber-100/60 dark:hover:bg-amber-900/60 transition cursor-pointer";
         dot.className = "w-1.5 h-1.5 rounded-full bg-amber-500";
         text.textContent = "Offline";
       }
@@ -1125,10 +1223,10 @@
 
       const netEl = document.getElementById("kpiNetCashflow");
       netEl.textContent = formatRp(netCashflow);
-      netEl.className = `font-display font-bold text-2xl tracking-tight tabular-nums ${netCashflow >= 0 ? "text-emerald-700" : "text-rose-700"}`;
+      netEl.className = `font-display font-bold text-2xl tracking-tight tabular-nums ${netCashflow >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}`;
       const netBadge = document.getElementById("kpiNetBadge");
       netBadge.textContent = netCashflow >= 0 ? "Surplus" : "Defisit";
-      netBadge.className = `text-[11px] font-medium px-2 py-0.5 rounded-full ${netCashflow >= 0 ? "text-emerald-700 bg-emerald-50" : "text-rose-700 bg-rose-50"}`;
+      netBadge.className = `text-[11px] font-medium px-2 py-0.5 rounded-full ${netCashflow >= 0 ? "text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60" : "text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/60"}`;
 
       const cashShare = wallets.totalLiquid > 0 ? Math.max(0, Math.min(100, Math.round((wallets.cashBalance / wallets.totalLiquid) * 100))) : 0;
       const bankShare = wallets.totalLiquid > 0 ? 100 - cashShare : 0;
@@ -1197,13 +1295,21 @@
     }
 
     function renderCharts(needs, wants, savings, periodTx, wallets, trendMonths) {
+      const dark = isDarkMode();
+      const chartTextColor = dark ? "#a1a1aa" : "#71717a";
+      const gridColor = dark ? "#27272a" : "#f4f4f5";
+      const emptyBg = dark ? "#18181b" : "#f4f4f5";
+      const emptyBorder = dark ? "#121215" : "#ffffff";
+
       Chart.defaults.font.family = "'Geist', -apple-system, sans-serif";
-      Chart.defaults.color = "#71717a";
+      Chart.defaults.color = chartTextColor;
 
       const tooltipTheme = {
-        backgroundColor: "#09090b",
+        backgroundColor: dark ? "#27272a" : "#09090b",
         titleColor: "#fafafa",
-        bodyColor: "#d4d4d8",
+        bodyColor: "#e4e4e7",
+        borderColor: dark ? "#3f3f46" : "transparent",
+        borderWidth: dark ? 1 : 0,
         padding: 10,
         cornerRadius: 8,
         displayColors: true,
@@ -1221,7 +1327,7 @@
           datasets: [
             {
               data: hasAllocData ? [needs, wants, savings] : [1],
-              backgroundColor: hasAllocData ? ["#047857", "#d97706", "#1e40af"] : ["#f4f4f5"],
+              backgroundColor: hasAllocData ? (dark ? ["#10b981", "#f59e0b", "#3b82f6"] : ["#047857", "#d97706", "#1e40af"]) : [emptyBg],
               borderWidth: 0
             }
           ]
@@ -1232,7 +1338,7 @@
           cutout: "76%",
           plugins: {
             tooltip: tooltipTheme,
-            legend: { position: "bottom", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 7, padding: 16, font: { size: 11 } } }
+            legend: { position: "bottom", labels: { color: chartTextColor, usePointStyle: true, pointStyle: "circle", boxWidth: 7, padding: 16, font: { size: 11 } } }
           }
         }
       });
@@ -1267,7 +1373,7 @@
         "#1e3a8a",
         "#92400e",
         "#881337",
-        "#27272a",
+        "#3f3f46",
         "#52525b",
         "#0f766e",
         "#9a3412"
@@ -1278,7 +1384,7 @@
         "#1e40af",
         "#b45309",
         "#9f1239",
-        "#3f3f46",
+        "#52525b",
         "#71717a",
         "#0d9488",
         "#c2410c"
@@ -1322,13 +1428,13 @@
                 tree: [{ category: "Belum Ada Pengeluaran", value: 1 }],
                 key: "value",
                 groups: ["category"],
-                backgroundColor: "#f4f4f5",
+                backgroundColor: emptyBg,
                 borderRadius: 10,
                 borderWidth: 2,
-                borderColor: "#ffffff",
+                borderColor: emptyBorder,
                 labels: {
                   display: true,
-                  color: "#71717a",
+                  color: chartTextColor,
                   font: { size: 12, weight: "500" },
                   formatter: () => ["Belum Ada Pengeluaran", "Rp 0"]
                 }
@@ -1425,7 +1531,7 @@
             {
               label: "Saldo Akhir (Rp)",
               data: [wallets.cashBalance, wallets.bankBalance],
-              backgroundColor: ["#b45309", "#1e40af"],
+              backgroundColor: dark ? ["#f59e0b", "#3b82f6"] : ["#b45309", "#1e40af"],
               borderRadius: 6,
               maxBarThickness: 48
             }
@@ -1436,8 +1542,8 @@
           maintainAspectRatio: false,
           plugins: { legend: { display: false }, tooltip: tooltipTheme },
           scales: {
-            y: { border: { display: false }, grid: { color: "#f4f4f5" }, ticks: { callback: (v) => formatShortRp(v), font: { size: 10 } } },
-            x: { border: { display: false }, grid: { display: false }, ticks: { font: { size: 11 } } }
+            y: { border: { display: false }, grid: { color: gridColor }, ticks: { color: chartTextColor, callback: (v) => formatShortRp(v), font: { size: 10 } } },
+            x: { border: { display: false }, grid: { display: false }, ticks: { color: chartTextColor, font: { size: 11 } } }
           }
         }
       });
@@ -1464,8 +1570,8 @@
             {
               label: "Pemasukan",
               data: incSeries,
-              borderColor: "#047857",
-              backgroundColor: "rgba(4,120,87,0.06)",
+              borderColor: dark ? "#10b981" : "#047857",
+              backgroundColor: dark ? "rgba(16,185,129,0.08)" : "rgba(4,120,87,0.06)",
               borderWidth: 1.75,
               pointRadius: 2,
               pointHoverRadius: 4,
@@ -1475,8 +1581,8 @@
             {
               label: "Pengeluaran",
               data: expSeries,
-              borderColor: "#be123c",
-              backgroundColor: "rgba(190,18,60,0.05)",
+              borderColor: dark ? "#fb7185" : "#be123c",
+              backgroundColor: dark ? "rgba(251,113,133,0.08)" : "rgba(190,18,60,0.05)",
               borderWidth: 1.75,
               pointRadius: 2,
               pointHoverRadius: 4,
@@ -1490,11 +1596,11 @@
           maintainAspectRatio: false,
           plugins: {
             tooltip: tooltipTheme,
-            legend: { position: "bottom", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 7, padding: 16, font: { size: 11 } } }
+            legend: { position: "bottom", labels: { color: chartTextColor, usePointStyle: true, pointStyle: "circle", boxWidth: 7, padding: 16, font: { size: 11 } } }
           },
           scales: {
-            y: { border: { display: false }, grid: { color: "#f4f4f5" }, ticks: { callback: (v) => formatShortRp(v), font: { size: 10 } } },
-            x: { border: { display: false }, grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 45 } }
+            y: { border: { display: false }, grid: { color: gridColor }, ticks: { color: chartTextColor, callback: (v) => formatShortRp(v), font: { size: 10 } } },
+            x: { border: { display: false }, grid: { display: false }, ticks: { color: chartTextColor, font: { size: 10 }, maxRotation: 45 } }
           }
         }
       });
@@ -1531,20 +1637,20 @@
 
       for (let day = 1; day <= daysInMonth; day++) {
         const amount = dailySpend[day] || 0;
-        let colorClass = "bg-zinc-50 border-zinc-200/60 text-zinc-700";
-        let amountClass = "text-zinc-400 font-normal";
+        let colorClass = "bg-zinc-50 dark:bg-zinc-900/70 border-zinc-200/60 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300";
+        let amountClass = "text-zinc-400 dark:text-zinc-500 font-normal";
 
         if (amount > 0 && maxDailySpend > 0) {
           const ratio = amount / maxDailySpend;
           if (ratio >= 0.75) {
-            colorClass = "bg-rose-700 border-rose-800 text-white";
+            colorClass = "bg-rose-700 dark:bg-rose-600 border-rose-800 dark:border-rose-500 text-white";
             amountClass = "text-rose-100 font-semibold";
           } else if (ratio >= 0.35) {
-            colorClass = "bg-orange-200/90 border-orange-300/80 text-orange-950";
-            amountClass = "text-orange-950 font-semibold";
+            colorClass = "bg-orange-200/90 dark:bg-orange-900/70 border-orange-300/80 dark:border-orange-700 text-orange-950 dark:text-orange-100";
+            amountClass = "text-orange-950 dark:text-orange-200 font-semibold";
           } else {
-            colorClass = "bg-amber-100/90 border-amber-200/80 text-amber-950";
-            amountClass = "text-amber-900 font-medium";
+            colorClass = "bg-amber-100/90 dark:bg-amber-950/70 border-amber-200/80 dark:border-amber-800 text-amber-950 dark:text-amber-100";
+            amountClass = "text-amber-900 dark:text-amber-300 font-medium";
           }
         }
 
@@ -1602,13 +1708,13 @@
           const isIncome = t.tipe.toLowerCase() === "pemasukan";
           const isExpense = t.tipe.toLowerCase() === "pengeluaran";
           const typeClass = isIncome
-            ? "text-emerald-700"
+            ? "text-emerald-700 dark:text-emerald-400"
             : isExpense
-            ? "text-rose-700"
-            : "text-blue-800";
+            ? "text-rose-700 dark:text-rose-400"
+            : "text-blue-800 dark:text-blue-400";
 
           return `
-            <tr class="hover:bg-zinc-50/80 transition">
+            <tr class="hover:bg-zinc-50/80 dark:hover:bg-zinc-900/60 transition">
               <td class="px-5 sm:px-6 py-3.5 tabular-nums text-ink-muted whitespace-nowrap">${t.tanggal}</td>
               <td class="px-5 sm:px-6 py-3.5 font-medium whitespace-nowrap ${typeClass}">${t.tipe}</td>
               <td class="px-5 sm:px-6 py-3.5 font-medium text-ink whitespace-nowrap">${t.dompet}</td>
@@ -1631,10 +1737,10 @@
       content.innerHTML = items
         .map(
           (item) => `
-          <div class="p-3.5 rounded-xl border ${item.data.ok ? "bg-emerald-50/40 border-emerald-200/80" : "bg-rose-50/40 border-rose-200/80"}">
+          <div class="p-3.5 rounded-xl border ${item.data.ok ? "bg-emerald-50/40 dark:bg-emerald-950/40 border-emerald-200/80 dark:border-emerald-800/80" : "bg-rose-50/40 dark:bg-rose-950/40 border-rose-200/80 dark:border-rose-800/80"}">
             <div class="flex items-center justify-between">
               <span class="font-semibold text-xs text-ink">${item.title}</span>
-              <span class="text-[11px] font-semibold ${item.data.ok ? "text-emerald-700" : "text-rose-700"}">${item.data.ok ? "OK" : "GAGAL"}</span>
+              <span class="text-[11px] font-semibold ${item.data.ok ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400"}">${item.data.ok ? "OK" : "GAGAL"}</span>
             </div>
             <p class="text-xs text-ink-muted mt-1">${item.data.detail}</p>
           </div>
@@ -1649,6 +1755,8 @@
     }
 
     document.addEventListener("DOMContentLoaded", () => {
+      updateThemeButtons();
+
       // PIN Keypad listeners
       document.querySelectorAll(".pin-key").forEach((btn) => {
         btn.addEventListener("click", () => handlePinDigit(btn.dataset.pinKey));
@@ -1679,7 +1787,7 @@
           document.querySelectorAll(".tx-filter-btn").forEach((b) => {
             b.className = "tx-filter-btn px-3 py-1.5 rounded-md text-ink-subtle hover:text-ink transition cursor-pointer";
           });
-          btn.className = "tx-filter-btn px-3 py-1.5 rounded-md bg-white text-ink shadow-sm transition cursor-pointer";
+          btn.className = "tx-filter-btn px-3 py-1.5 rounded-md bg-white dark:bg-zinc-800 text-ink shadow-sm transition cursor-pointer";
           appState.activeFilter = btn.dataset.filter;
           const period = getActivePeriodInfo();
           const periodTx = appState.transactions.filter(period.filterFn);
