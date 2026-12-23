@@ -155,7 +155,7 @@
           </svg>
         </div>
         <h2 class="font-display font-bold text-base text-ink tracking-tight">Personal Finance</h2>
-        <p class="text-xs text-ink-subtle">Masukkan 4 digit PIN untuk membuka dashboard</p>
+        <p class="text-xs text-ink-subtle">Masukkan PIN untuk membuka dashboard</p>
       </div>
 
       <!-- PIN Dots -->
@@ -746,7 +746,7 @@
 
     const VERIFIED_FALLBACK = {
       budget: {
-        monthlyIncomeTarget: 3000000,
+        monthlyIncomeTarget: 2500000,
         needsPct: 0.5,
         wantsPct: 0.3,
         savingsPct: 0.2,
@@ -854,7 +854,7 @@
         return {
           mode: "LTM",
           label: `1 Tahun Terakhir (${ltmMonths[0]} s/d ${latestLtmMonth})`,
-          shortLabel: "12 Bln Terakhir",
+          shortLabel: "12 Bulan",
           monthMultiplier: 12,
           calendarMonth: latestLtmMonth,
           trendMonths: ltmMonths,
@@ -923,7 +923,7 @@
         ...sortedYears.map(
           (y) => `<option value="${y}" ${appState.selectedYear === y ? "selected" : ""}>Tahun ${y}</option>`
         ),
-        `<option value="LTM" ${appState.selectedYear === "LTM" ? "selected" : ""}>1 Tahun Terakhir (12 Bln)</option>`
+        `<option value="LTM" ${appState.selectedYear === "LTM" ? "selected" : ""}>12 Bulan</option>`
       ];
       yearSel.innerHTML = yearOptions.join("");
 
@@ -936,7 +936,7 @@
       }
 
       const monthOptions = [
-        `<option value="ALL_YEAR" ${appState.selectedMonthPart === "ALL_YEAR" ? "selected" : ""}>Sepanjang Tahun (${appState.selectedYear === "LTM" ? "12 Bln" : appState.selectedYear})</option>`,
+        `<option value="ALL_YEAR" ${appState.selectedMonthPart === "ALL_YEAR" ? "selected" : ""}>Sepanjang Tahun (${appState.selectedYear === "LTM" ? "12 Bulan" : appState.selectedYear})</option>`,
         ...MONTH_LIST_ORDERED.map(
           (m) => `<option value="${m.num}" ${appState.selectedMonthPart === m.num ? "selected" : ""}>${m.name}</option>`
         )
