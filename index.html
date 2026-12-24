@@ -203,7 +203,7 @@
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full bg-zinc-950 dark:bg-zinc-100 shrink-0" aria-hidden="true"></span>
           <div>
-            <h1 class="font-display font-bold text-sm sm:text-[15px] tracking-tight text-ink leading-none">Personal Finance Command Center</h1>
+            <h1 class="font-display font-bold text-sm sm:text-[15px] tracking-tight text-ink leading-none">Personal Finance</h1>
             <p class="text-[11px] text-ink-subtle mt-1">Read-only live analytics &middot; Google Sheets</p>
           </div>
         </div>
@@ -567,7 +567,7 @@
     <footer class="border-t border-hairline bg-surface/60 mt-4">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-subtle">
         <div class="flex items-center gap-3">
-          <span>Personal Finance Command Center</span>
+          <span>Personal Finance</span>
           <span class="text-zinc-300 dark:text-zinc-700">&middot;</span>
           <button type="button" onclick="openDiagnosticsModal()" class="text-ink font-medium hover:underline underline-offset-4 transition cursor-pointer">
             Diagnosa Koneksi
@@ -582,6 +582,236 @@
   <!-- JAVASCRIPT ENGINE: THEME, PIN LOCK, JSONP PARSER & ANALYTICS          -->
   <!-- ===================================================================== -->
   <script>
+    // =========================================================================
+    // 0A. THEME SWITCHER (LIGHT / DARK MODE)
+    // =========================================================================
+    const THEME_STORAGE_KEY = "pfcc_theme_v1";
+
+    function isDarkMode() {
+      return document.documentElement.classList.contains("dark");
+    }
+
+    function updateThemeButtons() {
+      const dark = isDarkMode();
+      document.querySelectorAll(".theme-icon-sun").forEach((el) => {
+        el.classList.toggle("hidden", !dark);
+      });
+      document.querySelectorAll(".theme-icon-moon").forEach((el) => {
+        el.classList.toggle("hidden", dark);
+      });
+      document.querySelectorAll(".theme-label").forEach((el) => {
+        el.textContent = dark ? "Light" : "Dark";
+      });
+    }
+
+    function toggleTheme() {
+      const nextDark = !isDarkMode();
+      document.documentElement.classList.toggle("dark", nextDark);
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
+      } catch (e) {}
+      updateThemeButtons();
+      updatePinDots();
+      const shell = document.getElementById("appShell");
+      if (shell && shell.style.display !== "none") {
+        renderDashboard();
+      }
+    }
+
+    // =========================================================================
+    // 0B. KONFIGURASI PIN AKSES (SELALU PAKAI TANDA KUTIP, MISAL "1234")
+    // =========================================================================
+    const ACCESS_PIN = "1441";
+    const PIN_SESSION_KEY = "pfcc_unlocked_v1";
+    let enteredPin = "";
+    let hasLoadedAfterUnlock = false;
+
+    function isSessionUnlocked() {
+      try {
+        return sessionStorage.getItem(PIN_SESSION_KEY) === "true";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function setSessionUnlocked(val) {
+      try {
+        if (val) sessionStorage.setItem(PIN_SESSION_KEY, "true");
+        else sessionStorage.removeItem(PIN_SESSION_KEY);
+      } catch (e) {}
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll(".pin-dot");
+      dots.forEach((dot, idx) => {
+        if (idx < enteredPin.length) {
+          dot.className = "pin-dot w-3 h-3 rounded-full bg-zinc-950 dark:bg-zinc-100 border border-zinc-950 dark:border-zinc-100 scale-110 transition-all duration-150";
+        } else {
+          dot.className = "pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150";
+        }
+      });
+    }
+
+    function clearPinInput() {
+      enteredPin = "";
+      const errEl = document.getElementById("pinErrorMsg");
+      if (errEl) errEl.textContent = "";
+      updatePinDots();
+    }
+
+    function backspacePinInput() {
+      if (enteredPin.length === 0) return;
+      enteredPin = enteredPin.slice(0, -1);
+      const errEl = document.getElementById("pinErrorMsg");
+      if (errEl) errEl.textContent = "";
+      updatePinDots();
+    }
+
+    function unlockDashboard() {
+      setSessionUnlocked(true);
+      const overlay = document.getElementById("pinLockOverlay");
+      const shell = document.getElementById("appShell");
+
+      if (shell) {
+        shell.classList.remove("hidden");
+        shell.style.display = "flex";
+      }
+      if (overlay) {
+        overlay.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => {
+          overlay.classList.add("hidden");
+          overlay.style.display = "none";
+        }, 180);
+      }
+
+      if (!hasLoadedAfterUnlock) {
+        hasLoadedAfterUnlock = true;
+        loadAllData();
+      } else {
+        renderDashboard();
+      }
+    }
+
+    function lockDashboard() {
+      setSessionUnlocked(false);
+      enteredPin = "";
+      updatePinDots();
+      const errEl = document.getElementById("pinErrorMsg");
+      if (errEl) errEl.textContent = "";
+
+      const overlay = document.getElementById("pinLockOverlay");
+      const shell = document.getElementById("appShell");
+      if (overlay) {
+        overlay.classList.remove("hidden", "pointer-events-none");
+        overlay.style.display = "flex";
+        requestAnimationFrame(() => overlay.classList.remove("opacity-0"));
+      }
+      if (shell) {
+        shell.classList.add("hidden");
+        shell.style.display = "none";
+      }
+    }
+
+    function handlePinDigit(digit) {
+      const targetPin = String(ACCESS_PIN).trim();
+      if (enteredPin.length >= targetPin.length) return;
+
+      enteredPin += String(digit);
+      const errEl = document.getElementById("pinErrorMsg");
+      if (errEl) errEl.textContent = "";
+      updatePinDots();
+
+      if (enteredPin.length === targetPin.length) {
+        if (enteredPin === targetPin) {
+          unlockDashboard();
+        } else {
+          const dotsWrap = document.getElementById("pinDotsContainer");
+          if (errEl) errEl.textContent = "PIN salah. Silakan coba lagi.";
+          if (dotsWrap) {
+            dotsWrap.classList.remove("pin-shake");
+            void dotsWrap.offsetWidth;
+            dotsWrap.classList.add("pin-shake");
+          }
+          setTimeout(() => {
+            enteredPin = "";
+            updatePinDots();
+          }, 340);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 1. KONFIGURASI GOOGLE SHEETS & FALLBACK SNAPSHOT TERVERIFIKASI
+    // =========================================================================
+    const SPREADSHEET_ID = "1cOo5ZtUM-W_VX30OMcw8Nd7IKhJJBlpRbUsKO8UKDWg";
+
+    const VERIFIED_FALLBACK = {
+      budget: {
+        monthlyIncomeTarget: 3000000,
+        needsPct: 0.5,
+        wantsPct: 0.3,
+        savingsPct: 0.2,
+        initialCash: 134000,
+        initialBank: 521158
+      },
+      transactions: [
+        {
+          timestamp: "11/22/2026 10:32:23",
+          tanggal: "2026-11-22",
+          tipe: "Pengeluaran",
+          pos: "Needs",
+          kategori: "Makan",
+          nominal: 12500,
+          catatan: "Sari Roti",
+          dompet: "Cash"
+        }
+      ],
+      sheetSummary: {
+        cashBalance: 121500,
+        bankBalance: 521158,
+        totalLiquid: 642658
+      }
+    };
+
+    let appState = {
+      selectedYear: String(new Date().getFullYear()),
+      selectedMonthPart: String(new Date().getMonth() + 1).padStart(2, "0"),
+      hasInitializedDefaultPeriod: false,
+      activeFilter: "ALL",
+      treemapMode: "TOP5",
+      budget: { ...VERIFIED_FALLBACK.budget },
+      transactions: [...VERIFIED_FALLBACK.transactions],
+      sheetSummary: { ...VERIFIED_FALLBACK.sheetSummary },
+      charts: {
+        allocation: null,
+        category: null,
+        wallet: null,
+        trend: null
+      },
+      diagnostics: {
+        transaksi: { ok: false, detail: "Menunggu sinkronisasi..." },
+        budget: { ok: false, detail: "Menunggu sinkronisasi..." },
+        dashboard: { ok: false, detail: "Menunggu sinkronisasi..." }
+      }
+    };
+
+    const MONTH_LIST_ORDERED = [
+      { num: "01", name: "Januari" },
+      { num: "02", name: "Februari" },
+      { num: "03", name: "Maret" },
+      { num: "04", name: "April" },
+      { num: "05", name: "Mei" },
+      { num: "06", name: "Juni" },
+      { num: "07", name: "Juli" },
+      { num: "08", name: "Agustus" },
+      { num: "09", name: "September" },
+      { num: "10", name: "Oktober" },
+      { num: "11", name: "November" },
+      { num: "12", name: "Desember" }
+    ];
+
+    const MONTH_NAMES_ID = Object.fromEntries(MONTH_LIST_ORDERED.map((m) => [m.num, m.name]));
+
     // =========================================================================
     // SIKLUS GAJIAN (PAYDAY CYCLE): Otomatis deteksi gaji maju (tgl 20-24) atau tgl 25
     // =========================================================================
