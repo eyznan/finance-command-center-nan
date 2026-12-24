@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Personal Finance Command Center</title>
+  <title>Personal Finance</title>
 
   <!-- Google Fonts: Geist & Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -289,7 +289,7 @@
           </div>
           <div>
             <div id="kpiIncome" class="font-display font-bold text-2xl text-emerald-700 dark:text-emerald-400 tracking-tight tabular-nums">Rp 0</div>
-            <p id="kpiIncomeSub" class="text-[11px] text-ink-subtle mt-1.5 tabular-nums">Target: Rp 2.500.000</p>
+            <p id="kpiIncomeSub" class="text-[11px] text-ink-subtle mt-1.5 tabular-nums">Target: Rp 3.000.000</p>
           </div>
         </div>
 
@@ -583,233 +583,71 @@
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // 0A. THEME SWITCHER (LIGHT / DARK MODE)
+    // SIKLUS GAJIAN (PAYDAY CYCLE): Otomatis deteksi gaji maju (tgl 20-24) atau tgl 25
     // =========================================================================
-    const THEME_STORAGE_KEY = "pfcc_theme_v1";
+    const PAYDAY_DATE = 25;
+    const EARLY_PAYDAY_START = 20;
 
-    function isDarkMode() {
-      return document.documentElement.classList.contains("dark");
+    function formatIsoDate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
     }
 
-    function updateThemeButtons() {
-      const dark = isDarkMode();
-      document.querySelectorAll(".theme-icon-sun").forEach((el) => {
-        el.classList.toggle("hidden", !dark);
-      });
-      document.querySelectorAll(".theme-icon-moon").forEach((el) => {
-        el.classList.toggle("hidden", dark);
-      });
-      document.querySelectorAll(".theme-label").forEach((el) => {
-        el.textContent = dark ? "Light" : "Dark";
-      });
-    }
+    // Mencari tanggal mulai siklus untuk suatu bulan (YYYY-MM).
+    // Jika ada transaksi Pemasukan "gaji" di tgl 20-24 bulan sebelumnya, gunakan tanggal itu.
+    function getCycleStartDate(y, m) {
+      const prevYear = m === 1 ? y - 1 : y;
+      const prevMonth = m === 1 ? 12 : m - 1;
+      const prevYm = `${prevYear}-${String(prevMonth).padStart(2, "0")}`;
 
-    function toggleTheme() {
-      const nextDark = !isDarkMode();
-      document.documentElement.classList.toggle("dark", nextDark);
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
-      } catch (e) {}
-      updateThemeButtons();
-      updatePinDots();
-      if (document.getElementById("appShell").style.display !== "none") {
-        renderDashboard();
-      }
-    }
+      const earlyPaydayTx = appState.transactions
+        .filter((t) => {
+          if (t.tipe.toLowerCase() !== "pemasukan") return false;
+          if (!t.tanggal.startsWith(prevYm)) return false;
+          const day = Number(t.tanggal.slice(8, 10));
+          if (day < EARLY_PAYDAY_START || day > PAYDAY_DATE) return false;
+          const text = `${t.kategori} ${t.catatan}`.toLowerCase();
+          return text.includes("gaji") || text.includes("salary") || text.includes("payroll");
+        })
+        .sort((a, b) => a.tanggal.localeCompare(b.tanggal));
 
-    // =========================================================================
-    // 0B. KONFIGURASI PIN AKSES (SELALU PAKAI TANDA KUTIP, MISAL "1234")
-    // =========================================================================
-    const ACCESS_PIN = "1441";
-    const PIN_SESSION_KEY = "pfcc_unlocked_v1";
-    let enteredPin = "";
-    let hasLoadedAfterUnlock = false;
-
-    function isSessionUnlocked() {
-      try {
-        return sessionStorage.getItem(PIN_SESSION_KEY) === "true";
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function setSessionUnlocked(val) {
-      try {
-        if (val) sessionStorage.setItem(PIN_SESSION_KEY, "true");
-        else sessionStorage.removeItem(PIN_SESSION_KEY);
-      } catch (e) {}
-    }
-
-    function updatePinDots() {
-      const dots = document.querySelectorAll(".pin-dot");
-      dots.forEach((dot, idx) => {
-        if (idx < enteredPin.length) {
-          dot.className = "pin-dot w-3 h-3 rounded-full bg-zinc-950 dark:bg-zinc-100 border border-zinc-950 dark:border-zinc-100 scale-110 transition-all duration-150";
-        } else {
-          dot.className = "pin-dot w-3 h-3 rounded-full border border-zinc-300 dark:border-zinc-600 bg-transparent transition-all duration-150";
-        }
-      });
-    }
-
-    function clearPinInput() {
-      enteredPin = "";
-      const errEl = document.getElementById("pinErrorMsg");
-      if (errEl) errEl.textContent = "";
-      updatePinDots();
-    }
-
-    function backspacePinInput() {
-      if (enteredPin.length === 0) return;
-      enteredPin = enteredPin.slice(0, -1);
-      const errEl = document.getElementById("pinErrorMsg");
-      if (errEl) errEl.textContent = "";
-      updatePinDots();
-    }
-
-    function unlockDashboard() {
-      setSessionUnlocked(true);
-      const overlay = document.getElementById("pinLockOverlay");
-      const shell = document.getElementById("appShell");
-
-      if (shell) {
-        shell.classList.remove("hidden");
-        shell.style.display = "flex";
-      }
-      if (overlay) {
-        overlay.classList.add("opacity-0", "pointer-events-none");
-        setTimeout(() => {
-          overlay.classList.add("hidden");
-          overlay.style.display = "none";
-        }, 180);
+      if (earlyPaydayTx.length > 0) {
+        const d = Number(earlyPaydayTx[0].tanggal.slice(8, 10));
+        return new Date(prevYear, prevMonth - 1, d);
       }
 
-      if (!hasLoadedAfterUnlock) {
-        hasLoadedAfterUnlock = true;
-        loadAllData();
-      } else {
-        renderDashboard();
-      }
+      return new Date(y, m - 2, PAYDAY_DATE);
     }
 
-    function lockDashboard() {
-      setSessionUnlocked(false);
-      enteredPin = "";
-      updatePinDots();
-      const errEl = document.getElementById("pinErrorMsg");
-      if (errEl) errEl.textContent = "";
+    function getCycleRangeForYearMonth(ym) {
+      const [y, m] = ym.split("-").map(Number);
+      const startDate = getCycleStartDate(y, m);
+      const nextYear = m === 12 ? y + 1 : y;
+      const nextMonth = m === 12 ? 1 : m + 1;
+      const nextCycleStart = getCycleStartDate(nextYear, nextMonth);
+      const endDate = new Date(nextCycleStart.getFullYear(), nextCycleStart.getMonth(), nextCycleStart.getDate() - 1);
 
-      const overlay = document.getElementById("pinLockOverlay");
-      const shell = document.getElementById("appShell");
-      if (overlay) {
-        overlay.classList.remove("hidden", "pointer-events-none");
-        overlay.style.display = "flex";
-        requestAnimationFrame(() => overlay.classList.remove("opacity-0"));
-      }
-      if (shell) {
-        shell.classList.add("hidden");
-        shell.style.display = "none";
-      }
+      const startStr = formatIsoDate(startDate);
+      const endStr = formatIsoDate(endDate);
+      const startShort = `${startDate.getDate()} ${MONTH_NAMES_ID[String(startDate.getMonth() + 1).padStart(2, "0")].slice(0, 3)}`;
+      const endShort = `${endDate.getDate()} ${MONTH_NAMES_ID[String(endDate.getMonth() + 1).padStart(2, "0")].slice(0, 3)} ${endDate.getFullYear()}`;
+      return { startDate, endDate, startStr, endStr, rangeLabel: `${startShort} – ${endShort}` };
     }
 
-    function handlePinDigit(digit) {
-      const targetPin = String(ACCESS_PIN).trim();
-      if (enteredPin.length >= targetPin.length) return;
-
-      enteredPin += String(digit);
-      const errEl = document.getElementById("pinErrorMsg");
-      if (errEl) errEl.textContent = "";
-      updatePinDots();
-
-      if (enteredPin.length === targetPin.length) {
-        if (enteredPin === targetPin) {
-          unlockDashboard();
-        } else {
-          const dotsWrap = document.getElementById("pinDotsContainer");
-          if (errEl) errEl.textContent = "PIN salah. Silakan coba lagi.";
-          if (dotsWrap) {
-            dotsWrap.classList.remove("pin-shake");
-            void dotsWrap.offsetWidth;
-            dotsWrap.classList.add("pin-shake");
-          }
-          setTimeout(() => {
-            enteredPin = "";
-            updatePinDots();
-          }, 340);
-        }
+    function getCycleYearMonthForDate(dateStr) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return dateStr.slice(0, 7);
+      const [y, m] = dateStr.split("-").map(Number);
+      const nextYear = m === 12 ? y + 1 : y;
+      const nextMonth = m === 12 ? 1 : m + 1;
+      const nextCycleYm = `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
+      const nextStartStr = formatIsoDate(getCycleStartDate(nextYear, nextMonth));
+      if (dateStr >= nextStartStr) {
+        return nextCycleYm;
       }
+      return `${y}-${String(m).padStart(2, "0")}`;
     }
-
-    // =========================================================================
-    // 1. KONFIGURASI GOOGLE SHEETS & FALLBACK SNAPSHOT TERVERIFIKASI
-    // =========================================================================
-    const SPREADSHEET_ID = "1cOo5ZtUM-W_VX30OMcw8Nd7IKhJJBlpRbUsKO8UKDWg";
-
-    const VERIFIED_FALLBACK = {
-      budget: {
-        monthlyIncomeTarget: 2500000,
-        needsPct: 0.5,
-        wantsPct: 0.3,
-        savingsPct: 0.2,
-        initialCash: 134000,
-        initialBank: 521158
-      },
-      transactions: [
-        {
-          timestamp: "11/22/2026 10:32:23",
-          tanggal: "2026-11-22",
-          tipe: "Pengeluaran",
-          pos: "Needs",
-          kategori: "Makan",
-          nominal: 12500,
-          catatan: "Sari Roti",
-          dompet: "Cash"
-        }
-      ],
-      sheetSummary: {
-        cashBalance: 121500,
-        bankBalance: 521158,
-        totalLiquid: 642658
-      }
-    };
-
-    let appState = {
-      selectedYear: String(new Date().getFullYear()),
-      selectedMonthPart: String(new Date().getMonth() + 1).padStart(2, "0"),
-      hasInitializedDefaultPeriod: false,
-      activeFilter: "ALL",
-      treemapMode: "TOP5",
-      budget: { ...VERIFIED_FALLBACK.budget },
-      transactions: [...VERIFIED_FALLBACK.transactions],
-      sheetSummary: { ...VERIFIED_FALLBACK.sheetSummary },
-      charts: {
-        allocation: null,
-        category: null,
-        wallet: null,
-        trend: null
-      },
-      diagnostics: {
-        transaksi: { ok: false, detail: "Menunggu sinkronisasi..." },
-        budget: { ok: false, detail: "Menunggu sinkronisasi..." },
-        dashboard: { ok: false, detail: "Menunggu sinkronisasi..." }
-      }
-    };
-
-    const MONTH_LIST_ORDERED = [
-      { num: "01", name: "Januari" },
-      { num: "02", name: "Februari" },
-      { num: "03", name: "Maret" },
-      { num: "04", name: "April" },
-      { num: "05", name: "Mei" },
-      { num: "06", name: "Juni" },
-      { num: "07", name: "Juli" },
-      { num: "08", name: "Agustus" },
-      { num: "09", name: "September" },
-      { num: "10", name: "Oktober" },
-      { num: "11", name: "November" },
-      { num: "12", name: "Desember" }
-    ];
-
-    const MONTH_NAMES_ID = Object.fromEntries(MONTH_LIST_ORDERED.map((m) => [m.num, m.name]));
 
     function setTreemapMode(mode) {
       appState.treemapMode = mode;
@@ -824,13 +662,13 @@
 
     function getLatestActiveYearMonth() {
       const now = new Date();
-      const currentYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-      const txMonths = appState.transactions
-        .map((t) => t.tanggal.slice(0, 7))
+      const currentCycleYm = getCycleYearMonthForDate(formatIsoDate(now));
+      const txCycleMonths = appState.transactions
+        .map((t) => getCycleYearMonthForDate(t.tanggal))
         .filter((m) => /^\d{4}-\d{2}$/.test(m))
         .sort();
-      const latestTxYm = txMonths.length > 0 ? txMonths[txMonths.length - 1] : currentYm;
-      return latestTxYm > currentYm ? latestTxYm : currentYm;
+      const latestTxYm = txCycleMonths.length > 0 ? txCycleMonths[txCycleMonths.length - 1] : currentCycleYm;
+      return latestTxYm > currentCycleYm ? latestTxYm : currentCycleYm;
     }
 
     function getLastTwelveMonthsList() {
@@ -851,14 +689,19 @@
       const ltmMonths = getLastTwelveMonthsList();
       if (appState.selectedYear === "LTM") {
         const latestLtmMonth = ltmMonths[ltmMonths.length - 1];
+        const firstRange = getCycleRangeForYearMonth(ltmMonths[0]);
+        const lastRange = getCycleRangeForYearMonth(latestLtmMonth);
         return {
           mode: "LTM",
-          label: `1 Tahun Terakhir (${ltmMonths[0]} s/d ${latestLtmMonth})`,
-          shortLabel: "12 Bulan",
+          label: `1 Tahun Terakhir (${firstRange.startStr} s/d ${lastRange.endStr})`,
+          shortLabel: "12 Siklus Terakhir",
           monthMultiplier: 12,
           calendarMonth: latestLtmMonth,
+          cycleStart: firstRange.startDate,
+          cycleEnd: lastRange.endDate,
+          cycleRangeLabel: `${firstRange.startStr} s/d ${lastRange.endStr}`,
           trendMonths: ltmMonths,
-          filterFn: (t) => ltmMonths.includes(t.tanggal.slice(0, 7))
+          filterFn: (t) => t.tanggal >= firstRange.startStr && t.tanggal <= lastRange.endStr
         };
       }
 
@@ -866,32 +709,41 @@
       const yearMonths = MONTH_LIST_ORDERED.map((m) => `${yearStr}-${m.num}`);
 
       if (appState.selectedMonthPart === "ALL_YEAR") {
+        const firstRange = getCycleRangeForYearMonth(`${yearStr}-01`);
+        const lastRange = getCycleRangeForYearMonth(`${yearStr}-12`);
         const txInYear = appState.transactions
-          .map((t) => t.tanggal.slice(0, 7))
-          .filter((m) => m.startsWith(`${yearStr}-`))
+          .filter((t) => t.tanggal >= firstRange.startStr && t.tanggal <= lastRange.endStr)
+          .map((t) => getCycleYearMonthForDate(t.tanggal))
           .sort();
-        const refCalMonth = txInYear.length > 0 ? txInYear[txInYear.length - 1] : `${yearStr}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+        const refCalMonth = txInYear.length > 0 ? txInYear[txInYear.length - 1] : getLatestActiveYearMonth();
         return {
           mode: "YEAR",
-          label: `Sepanjang Tahun ${yearStr}`,
+          label: `Sepanjang Tahun ${yearStr} (${firstRange.startStr} s/d ${lastRange.endStr})`,
           shortLabel: `Tahun ${yearStr}`,
           monthMultiplier: 12,
           calendarMonth: refCalMonth,
+          cycleStart: firstRange.startDate,
+          cycleEnd: lastRange.endDate,
+          cycleRangeLabel: `${firstRange.startStr} s/d ${lastRange.endStr}`,
           trendMonths: yearMonths,
-          filterFn: (t) => t.tanggal.startsWith(`${yearStr}-`)
+          filterFn: (t) => t.tanggal >= firstRange.startStr && t.tanggal <= lastRange.endStr
         };
       }
 
       const targetYm = `${yearStr}-${appState.selectedMonthPart}`;
       const monthName = MONTH_NAMES_ID[appState.selectedMonthPart] || appState.selectedMonthPart;
+      const range = getCycleRangeForYearMonth(targetYm);
       return {
         mode: "MONTH",
-        label: `${monthName} ${yearStr}`,
+        label: `Siklus ${monthName} ${yearStr} (${range.rangeLabel})`,
         shortLabel: `${monthName.slice(0, 3)} ${yearStr}`,
         monthMultiplier: 1,
         calendarMonth: targetYm,
+        cycleStart: range.startDate,
+        cycleEnd: range.endDate,
+        cycleRangeLabel: range.rangeLabel,
         trendMonths: yearMonths,
-        filterFn: (t) => t.tanggal.startsWith(targetYm)
+        filterFn: (t) => t.tanggal >= range.startStr && t.tanggal <= range.endStr
       };
     }
 
@@ -911,7 +763,8 @@
       const currentYearStr = String(new Date().getFullYear());
       const yearsSet = new Set(["2026", currentYearStr]);
       appState.transactions.forEach((t) => {
-        if (/^\d{4}/.test(t.tanggal)) yearsSet.add(t.tanggal.slice(0, 4));
+        const cy = getCycleYearMonthForDate(t.tanggal);
+        if (/^\d{4}/.test(cy)) yearsSet.add(cy.slice(0, 4));
       });
       const sortedYears = Array.from(yearsSet).sort((a, b) => b.localeCompare(a));
 
@@ -923,7 +776,7 @@
         ...sortedYears.map(
           (y) => `<option value="${y}" ${appState.selectedYear === y ? "selected" : ""}>Tahun ${y}</option>`
         ),
-        `<option value="LTM" ${appState.selectedYear === "LTM" ? "selected" : ""}>12 Bulan</option>`
+        `<option value="LTM" ${appState.selectedYear === "LTM" ? "selected" : ""}>1 Tahun Terakhir (12 Bln)</option>`
       ];
       yearSel.innerHTML = yearOptions.join("");
 
@@ -936,7 +789,7 @@
       }
 
       const monthOptions = [
-        `<option value="ALL_YEAR" ${appState.selectedMonthPart === "ALL_YEAR" ? "selected" : ""}>Sepanjang Tahun (${appState.selectedYear === "LTM" ? "12 Bulan" : appState.selectedYear})</option>`,
+        `<option value="ALL_YEAR" ${appState.selectedMonthPart === "ALL_YEAR" ? "selected" : ""}>Sepanjang Tahun (${appState.selectedYear === "LTM" ? "12 Bln" : appState.selectedYear})</option>`,
         ...MONTH_LIST_ORDERED.map(
           (m) => `<option value="${m.num}" ${appState.selectedMonthPart === m.num ? "selected" : ""}>${m.name}</option>`
         )
@@ -1259,9 +1112,25 @@
       document.getElementById("savingsLabel").textContent = `${formatRp(savings)} / ${formatRp(savingsLimit)}`;
       document.getElementById("savingsBar").style.width = `${Math.min(100, savingsLimit > 0 ? (savings / savingsLimit) * 100 : 0)}%`;
 
-      const daysElapsed = period.monthMultiplier === 1 ? 23 : 327;
+      // Hitung dinamis hari berjalan & sisa hari dalam siklus gajian (25 -> 24)
+      const msPerDay = 86400000;
+      const todayMidnight = new Date();
+      todayMidnight.setHours(0, 0, 0, 0);
+      const startMid = new Date(period.cycleStart.getFullYear(), period.cycleStart.getMonth(), period.cycleStart.getDate());
+      const endMid = new Date(period.cycleEnd.getFullYear(), period.cycleEnd.getMonth(), period.cycleEnd.getDate());
+      const totalCycleDays = Math.max(1, Math.round((endMid - startMid) / msPerDay) + 1);
+
+      let daysElapsed = totalCycleDays;
+      let remainingDays = 1;
+      if (todayMidnight < startMid) {
+        daysElapsed = 1;
+        remainingDays = totalCycleDays;
+      } else if (todayMidnight <= endMid) {
+        daysElapsed = Math.max(1, Math.round((todayMidnight - startMid) / msPerDay) + 1);
+        remainingDays = Math.max(1, Math.round((endMid - todayMidnight) / msPerDay) + 1);
+      }
+
       const avgDaily = totalExpense / daysElapsed;
-      const remainingDays = period.monthMultiplier === 1 ? 7 : 38;
       const remainingBudget = Math.max(0, needsLimit + wantsLimit - totalExpense);
       const safeToSpend = remainingBudget / remainingDays;
 
@@ -1278,13 +1147,13 @@
       document.getElementById("plannerAdvice").textContent =
         totalExpense === 0
           ? `Belum ada pengeluaran tercatat pada ${period.label}. Pertahankan disiplin anggaran 50/30/20.`
-          : `Pengeluaran ${period.label} terkendali di ${formatRp(totalExpense)} (${((totalExpense / (needsLimit + wantsLimit)) * 100).toFixed(1)}% dari kuota belanja). Kuota aman harian Anda masih ${formatRp(safeToSpend)}.`;
+          : `Pengeluaran ${period.label} terkendali di ${formatRp(totalExpense)} (${((totalExpense / (needsLimit + wantsLimit)) * 100).toFixed(1)}% dari kuota belanja). Sisa ${remainingDays} hari menuju gajian berikutnya dengan kuota aman ${formatRp(safeToSpend)}/hari.`;
 
       document.getElementById("trendChartTitle").textContent = `Tren Pemasukan vs Pengeluaran (${period.mode === "LTM" ? "1 Tahun Terakhir" : `Tahun ${appState.selectedYear}`})`;
       document.getElementById("calendarHeatmapTitle").textContent = `Transaction Calendar Heatmap (${period.calendarMonth})`;
       document.getElementById("calendarHeatmapSub").textContent =
         period.mode === "MONTH"
-          ? "Intensitas pengeluaran harian bulan terpilih (arahkan kursor atau klik tanggal untuk rincian)"
+          ? `Menampilkan kalender bulan ${period.calendarMonth} \u2022 Siklus aktif: ${period.cycleRangeLabel}`
           : `Menampilkan rincian harian bulan referensi ${period.calendarMonth} untuk periode ${period.label}`;
       document.getElementById("transactionsTableTitle").textContent = `Riwayat Transaksi \u2022 ${period.label}`;
 
@@ -1548,17 +1417,19 @@
         }
       });
 
-      // 4. Tren Pemasukan vs Pengeluaran
-      const incSeries = trendMonths.map((m) =>
-        appState.transactions
-          .filter((t) => t.tanggal.startsWith(m) && t.tipe.toLowerCase() === "pemasukan")
-          .reduce((acc, t) => acc + t.nominal, 0)
-      );
-      const expSeries = trendMonths.map((m) =>
-        appState.transactions
-          .filter((t) => t.tanggal.startsWith(m) && t.tipe.toLowerCase() === "pengeluaran")
-          .reduce((acc, t) => acc + t.nominal, 0)
-      );
+      // 4. Tren Pemasukan vs Pengeluaran (berdasarkan siklus gajian dinamis)
+      const incSeries = trendMonths.map((m) => {
+        const r = getCycleRangeForYearMonth(m);
+        return appState.transactions
+          .filter((t) => t.tanggal >= r.startStr && t.tanggal <= r.endStr && t.tipe.toLowerCase() === "pemasukan")
+          .reduce((acc, t) => acc + t.nominal, 0);
+      });
+      const expSeries = trendMonths.map((m) => {
+        const r = getCycleRangeForYearMonth(m);
+        return appState.transactions
+          .filter((t) => t.tanggal >= r.startStr && t.tanggal <= r.endStr && t.tipe.toLowerCase() === "pengeluaran")
+          .reduce((acc, t) => acc + t.nominal, 0);
+      });
 
       const ctxTrend = document.getElementById("trendChart").getContext("2d");
       if (appState.charts.trend) appState.charts.trend.destroy();
